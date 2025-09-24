@@ -19,7 +19,7 @@ type PushSubscription struct {
 	Keys     struct {
 		P256dh string `json:"p256dh"`
 		Auth   string `json:"auth"`
-	} `json:"vapidkeys"`
+	} `json:"keys"`
 }
 
 type SaveSubscriptionRequest struct {
@@ -35,6 +35,9 @@ type NotifyRequest struct {
 	Data  map[string]interface{} `json:"data"` // optional payload (keep it small! ~2–3KB max)
 }
 
+type PublicKeyResponse struct {
+	PublicKey string `json:"publicKey"`
+}
 type subRecord struct {
 	Sub    PushSubscription
 	Topics map[string]struct{}
@@ -64,7 +67,7 @@ func NewHandler(options VapidOptions) *Handler {
 
 // HandlePublicKey Return the VAPID public key so the client can subscribe.
 func (h *Handler) HandlePublicKey(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]string{"PublicKey": h.vapidOptions.PublicKey})
+	writeJSON(w, 200, PublicKeyResponse{PublicKey: h.vapidOptions.PublicKey})
 }
 
 // HandleSubscribe Save/merge a subscription + topics.
@@ -151,10 +154,10 @@ func (h *Handler) HandleNotify(w http.ResponseWriter, r *http.Request) {
 
 	// VAPID options
 	opts := &webpush.Options{
-		Subscriber:      h.vapidOptions.Subject, // "mailto:fakeemail@internet.net",
+		Subscriber:      h.vapidOptions.Subject,
 		VAPIDPublicKey:  h.vapidOptions.PublicKey,
 		VAPIDPrivateKey: h.vapidOptions.PrivateKey,
-		TTL:             h.vapidOptions.TTL, // 30-- seconds the push service should keep the message
+		TTL:             h.vapidOptions.TTL, // seconds the push service should keep the message
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

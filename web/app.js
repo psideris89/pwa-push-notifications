@@ -3,7 +3,6 @@ const enableBtn = document.getElementById('enable');
 const subBtn = document.getElementById('subscribe');
 const resubBtn = document.getElementById('resubscribe');
 
-const SERVER_URI = '' // TODO add expose URI of your backend server
 const TOPIC = 'tournament:123';
 
 enableBtn.addEventListener('click', async () => {
@@ -40,8 +39,10 @@ resubBtn.addEventListener('click', async () => {
 })
 
 async function getPublicKeyUint8() {
-    const res = await fetch(`${SERVER_URI}/api/public-key`); // or your tunnel
-    const { publicKey } = await res.json();
+    // for some reason this does not play if I use ES6 syntax `${url}/api/public-key`
+    const res = await fetch("https://change-me.dev/api/public-key"); // or your tunnel
+    const {publicKey} = await res.json();
+
     console.log('raw publicKey:', publicKey);           // sanity check
     const key = urlBase64ToUint8Array(publicKey);
     console.log('key.byteLength:', key.byteLength);     // MUST be 65
@@ -66,18 +67,23 @@ async function registerSW() {
     return navigator.serviceWorker.register('/sw.js');
 }
 
-async function resubscribe(topics=[]) {
+async function resubscribe(topics = []) {
     const reg = await navigator.serviceWorker.ready;
     const existing = await reg.pushManager.getSubscription();
-    if (existing) { try { await existing.unsubscribe(); } catch (_) {} }
+    if (existing) {
+        try {
+            await existing.unsubscribe();
+        } catch (_) {
+        }
+    }
 
     const applicationServerKey = await getPublicKeyUint8();
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+    const sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey});
 
-    await fetch(`${SERVER_URI}/api/subscribe`, {
+    await fetch(`https://change-me.dev/api/subscribe`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub.toJSON(), topics, userId: 'demo-user-1' })
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({subscription: sub.toJSON(), topics, userId: 'demo-user-1'})
     });
 }
 
@@ -90,9 +96,9 @@ async function subscribeUser(topics = []) {
         applicationServerKey
     });
 
-    const res = await fetch(`${SERVER_URI}/api/subscribe`, {
+    const res = await fetch(`https://change-me.dev/api/subscribe`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
             subscription: sub.toJSON(),
             topics,
@@ -130,7 +136,10 @@ async function requestNotificationPermission() {
 }
 
 // Optional: iOS PWA requirement check (web push needs installed web app)
-function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent); }
+function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent);
+}
+
 function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
